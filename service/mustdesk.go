@@ -46,10 +46,14 @@ func (s *AddressBookService) UpsertPresetPeer(p *PresetPeer) error {
 	if p.Password != "" {
 		ab.Password = p.Password
 	}
-	if !isNew {
+	// The service reports once before the installer has set the alias and tag, so an
+	// entry without them is filled later; anything a technician entered is kept.
+	if ab.Alias == "" {
+		ab.Alias = p.Alias
+	}
+	if !isNew && (p.Tag == "" || hasTags(ab.Tags)) {
 		return DB.Save(ab).Error
 	}
-	ab.Alias = p.Alias
 	tags := []string{}
 	if p.Tag != "" {
 		tags = append(tags, p.Tag)
@@ -64,5 +68,13 @@ func (s *AddressBookService) UpsertPresetPeer(p *PresetPeer) error {
 		return err
 	}
 	ab.Tags = custom_types.AutoJson(b)
+	if !isNew {
+		return DB.Save(ab).Error
+	}
 	return DB.Create(ab).Error
+}
+
+func hasTags(t custom_types.AutoJson) bool {
+	var tags []string
+	return json.Unmarshal(t, &tags) == nil && len(tags) > 0
 }
