@@ -1,0 +1,169 @@
+[Test]
+description = "test"
+one = "test1 "
+other = "Test2 {{.P0}}"
+
+[ParamsError]
+description = "Params validation failed."
+one = "Girilen bilgiler geçersiz."
+other = "Girilen bilgiler geçersiz."
+
+[OperationFailed]
+description = "OperationFailed."
+one = "İşlem başarısız."
+other = "İşlem başarısız."
+
+[OperationSuccess]
+description = "OperationSuccess."
+one = "İşlem başarılı."
+other = "İşlem başarılı."
+
+[ItemExists]
+description = "Item already exists."
+one = "Bu kayıt zaten var."
+other = "Bu kayıt zaten var."
+
+[ItemNotFound]
+description = "Item not found."
+one = "Kayıt bulunamadı."
+other = "Kayıt bulunamadı."
+
+[NoAccess]
+description = "No access."
+one = "Bu işlem için yetkiniz yok."
+other = "Bu işlem için yetkiniz yok."
+
+[NeedLogin]
+description = "Please log in first."
+one = "Lütfen önce giriş yapın."
+other = "Lütfen önce giriş yapın."
+
+[UsernameOrPasswordError]
+description = "Username or password error."
+one = "Kullanıcı adı ya da şifre hatalı."
+other = "Kullanıcı adı ya da şifre hatalı."
+
+[SystemError]
+description = "System error."
+one = "Sistem hatası."
+other = "Sistem hatası."
+
+[ConfigNotFound]
+description = "Config not found."
+one = "Ayar bulunamadı."
+other = "Ayar bulunamadı."
+
+[OauthExpired]
+description = "Oauth expired, please try again."
+one = "Oturum açma süresi doldu, lütfen tekrar deneyin."
+other = "Oturum açma süresi doldu, lütfen tekrar deneyin."
+
+[OauthFailed]
+description = "Oauth failed."
+one = "Harici hesapla giriş başarısız."
+other = "Harici hesapla giriş başarısız."
+
+[OauthHasBindOtherUser]
+description = "Oauth has bind other user."
+one = "Bu harici hesap başka bir kullanıcıya bağlı."
+other = "Bu harici hesap başka bir kullanıcıya bağlı."
+
+[ParamIsEmpty]
+description = "Param is empty."
+one = "{{.P0}} boş olamaz."
+other = "{{.P0}} boş olamaz."
+
+[BindFail]
+description = "Bind fail."
+one = "Bağlama başarısız."
+other = "Bağlama başarısız."
+
+[BindSuccess]
+description = "Bind success."
+one = "Bağlama başarılı."
+other = "Bağlama başarılı."
+
+[OauthHasBeenSuccess]
+description = "Oauth has been success."
+one = "Harici hesapla giriş zaten tamamlandı."
+other = "Harici hesapla giriş zaten tamamlandı."
+
+[OauthSuccess]
+description = "Oauth success."
+one = "Harici hesapla giriş başarılı."
+other = "Harici hesapla giriş başarılı."
+
+[OauthRegisterSuccess]
+description = "Oauth register success."
+one = "Harici hesapla kayıt başarılı."
+other = "Harici hesapla kayıt başarılı."
+
+[OauthRegisterFailed]
+description = "Oauth register failed."
+one = "Harici hesapla kayıt başarısız."
+other = "Harici hesapla kayıt başarısız."
+
+[GetOauthTokenError]
+description = "Get oauth token error."
+one = "Harici hesap anahtarı alınamadı."
+other = "Harici hesap anahtarı alınamadı."
+
+[GetOauthUserInfoError]
+description = "Get oauth user info error."
+one = "Harici hesap bilgileri alınamadı."
+other = "Harici hesap bilgileri alınamadı."
+
+[DecodeOauthUserInfoError]
+description = "Decode oauth user info error."
+one = "Harici hesap bilgileri okunamadı."
+other = "Harici hesap bilgileri okunamadı."
+
+[OldPasswordError]
+description = "Old password error."
+one = "Eski şifre hatalı."
+other = "Eski şifre hatalı."
+
+[DefaultGroup]
+description = "Default Group"
+one = "Varsayılan Grup"
+other = "Varsayılan Grup"
+
+[ShareGroup]
+description = "Share Group"
+one = "Paylaşım Grubu"
+other = "Paylaşım Grubu"
+
+[RegisterClosed]
+description = "Register closed."
+one = "Kayıt kapalı."
+other = "Kayıt kapalı."
+
+[CaptchaRequired]
+description = "Captcha required."
+one = "Doğrulama kodu gerekli."
+other = "Doğrulama kodu gerekli."
+
+[CaptchaError]
+description = "Captcha error."
+one = "Doğrulama kodu hatalı."
+other = "Doğrulama kodu hatalı."
+
+[PwdLoginDisabled]
+description = "Password login disabled."
+one = "Şifreyle giriş kapalı."
+other = "Şifreyle giriş kapalı."
+
+[CannotShareToSelf]
+description = "Cannot share to self."
+one = "Kendinizle paylaşamazsınız."
+other = "Kendinizle paylaşamazsınız."
+
+[Banned]
+description = "Banned."
+one = "Hesabınız engellendi."
+other = "Hesabınız engellendi."
+
+[RegisterSuccessWaitAdminConfirm]
+description = "Register success, wait admin confirm."
+one = "Kayıt başarılı, yönetici onayı bekleniyor."
+other = "Kayıt başarılı, yönetici onayı bekleniyor."

@@ -52,6 +52,13 @@ func (p *Peer) SysInfo(c *gin.Context) {
 			return
 		}
 	}
+	preset := &service.PresetPeer{}
+	if c.ShouldBindBodyWith(preset, binding.JSON) == nil {
+		if err := service.AllService.AddressBookService.UpsertPresetPeer(preset); err != nil {
+			response.Error(c, response.TranslateMsg(c, "OperationFailed")+err.Error())
+			return
+		}
+	}
 	//SYSINFO_UPDATED 上传成功
 	//ID_NOT_FOUND 下次心跳会上传
 	//直接响应文本

@@ -1,0 +1,65 @@
+name: MustDesk panel (Windows)
+
+# Builds the panel (API + Turkish admin web) for Windows and publishes it as the latest release,
+# so the server install script can download releases/latest/download/windows-amd64.zip.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: mohkilic/mustdesk-panel-web
+          path: rustdesk-api-web
+          ref: master
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build admin web
+        working-directory: rustdesk-api-web
+        run: |
+          npm install
+          npm run build
+          mkdir -p ../resources/admin/
+          cp -ar dist/* ../resources/admin/
+
+      - name: Test
+        run: |
+          go mod tidy
+          go vet ./service/ ./http/controller/api/
+          go test ./service/
+
+      - name: Swagger docs
+        run: |
+          go install github.com/swaggo/swag/cmd/swag@latest
+          swag init -g cmd/apimain.go --output docs/api --instanceName api --exclude http/controller/admin
+          swag init -g cmd/apimain.go --output docs/admin --instanceName admin --exclude http/controller/api
+
+      - name: Build for windows-amd64
+        run: |
+          echo "mustdesk-${{ github.run_number }}" > resources/version
+          mkdir -p release/data release/runtime
+          cp -ar resources docs conf release/
+          sudo apt-get install -y gcc-mingw-w64-x86-64 zip
+          GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc CGO_LDFLAGS="-static" CGO_ENABLED=1 \
+            go build -ldflags "-s -w" -o ./release/apimain.exe ./cmd/apimain.go
+          zip -qr windows-amd64.zip ./release
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mustdesk-${{ github.run_number }}" windows-amd64.zip \
+            --repo "${{ github.repository }}" --title "MustDesk panel ${{ github.run_number }}" \
+            --notes "MustDesk panel build" --latest
