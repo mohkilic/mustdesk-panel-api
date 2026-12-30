@@ -16,6 +16,13 @@ type AuditConnForm struct {
 	SessionId float64  `json:"session_id"`
 	Type      int      `json:"type"`
 	Uuid      string   `json:"uuid"`
+	// Note is only sent by the technician's program, never by the customer's.
+	Note *string `json:"note"`
+}
+
+type AuditNoteForm struct {
+	Guid string `json:"guid" binding:"required"`
+	Note string `json:"note"`
 }
 
 func (a *AuditConnForm) ToAuditConn() *model.AuditConn {

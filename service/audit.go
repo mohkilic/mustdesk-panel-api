@@ -39,7 +39,8 @@ func (as *AuditService) UpdateAuditConn(u *model.AuditConn) error {
 // InfoByPeerIdAndConnId
 func (as *AuditService) InfoByPeerIdAndConnId(peerId string, connId int64) (res *model.AuditConn) {
 	res = &model.AuditConn{}
-	DB.Where("peer_id = ? and conn_id = ?", peerId, connId).First(res)
+	// A customer's program reuses connection numbers after a restart; the newest record is the live one.
+	DB.Where("peer_id = ? and conn_id = ?", peerId, connId).Last(res)
 	return
 }
 

@@ -17,6 +17,7 @@ type AuditConn struct {
 	Type      int    `json:"type" gorm:"default:0;not null;"`
 	Uuid      string `json:"uuid" gorm:"default:'';not null;"`
 	CloseTime int64  `json:"close_time" gorm:"default:0;not null;"`
+	Note      string `json:"note" gorm:"size:1024;default:'';not null;"`
 	Alias     string `json:"alias" gorm:"-"`
 	TimeModel
 }
