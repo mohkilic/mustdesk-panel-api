@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"sync"
 
 	"github.com/lejianwen/rustdesk-api/v2/model"
 	"github.com/lejianwen/rustdesk-api/v2/model/custom_types"
@@ -12,6 +13,7 @@ import (
 // their list as soon as it is installed and can connect without typing the password.
 type PresetPeer struct {
 	Id       string `json:"id"`
+	Uuid     string `json:"uuid"`
 	Username string `json:"username"`
 	Hostname string `json:"hostname"`
 	Os       string `json:"os"`
@@ -23,6 +25,61 @@ type PresetPeer struct {
 
 const presetTagColor = 0xFF2563EB
 
+// DefaultPresetBook is the list customer builds report to unless built with another name.
+const DefaultPresetBook = "Musteriler"
+
+var presetBookLock sync.Mutex
+
+// presetBook finds the shared list by name. The default list is created, owned by the first
+// admin, when it is missing: otherwise customers installed before it exists are never listed.
+// Other names come from an unauthenticated report, so they are not created.
+func (s *AddressBookService) presetBook(name string) (*model.AddressBookCollection, error) {
+	presetBookLock.Lock()
+	defer presetBookLock.Unlock()
+	c := &model.AddressBookCollection{}
+	DB.Where("name = ?", name).Order("id").First(c)
+	if c.Id != 0 || name != DefaultPresetBook {
+		return c, nil
+	}
+	admin := &model.User{}
+	DB.Where("is_admin = ?", true).Order("id").First(admin)
+	if admin.Id == 0 {
+		return c, nil
+	}
+	c.Name = name
+	c.UserId = admin.Id
+	return c, s.CreateCollection(c)
+}
+
+// dropInterimEntries removes what the same computer reported under its generated ID before the
+// installer gave it the final one. Entries with a name or tag are kept: a technician may have
+// entered them. Cloned disks share the uuid, so the computer name has to match as well.
+func (s *AddressBookService) dropInterimEntries(p *PresetPeer, c *model.AddressBookCollection) error {
+	if p.Uuid == "" || p.Hostname == "" || p.Alias == "" {
+		return nil
+	}
+	var ids []string
+	err := DB.Model(&model.Peer{}).
+		Where("uuid = ? and hostname = ? and id <> ?", p.Uuid, p.Hostname, p.Id).
+		Pluck("id", &ids).Error
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		ab := s.InfoByUserIdAndIdAndCid(c.UserId, id, c.Id)
+		if ab.RowId == 0 || ab.Alias != "" || hasTags(ab.Tags) {
+			continue
+		}
+		if err := DB.Delete(ab).Error; err != nil {
+			return err
+		}
+		if err := DB.Where("id = ? and uuid = ?", id, p.Uuid).Delete(&model.Peer{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // UpsertPresetPeer adds the reporting device to its collection, or refreshes it there.
 // Alias and tags are only set when the entry is created, so technicians' edits are kept;
 // the password always follows the device, since a reinstall sets a new one.
@@ -30,10 +87,15 @@ func (s *AddressBookService) UpsertPresetPeer(p *PresetPeer) error {
 	if p.Id == "" || p.Book == "" {
 		return nil
 	}
-	c := &model.AddressBookCollection{}
-	DB.Where("name = ?", p.Book).Order("id").First(c)
+	c, err := s.presetBook(p.Book)
+	if err != nil {
+		return err
+	}
 	if c.Id == 0 {
 		return nil
+	}
+	if err := s.dropInterimEntries(p, c); err != nil {
+		return err
 	}
 	ab := s.InfoByUserIdAndIdAndCid(c.UserId, p.Id, c.Id)
 	isNew := ab.RowId == 0

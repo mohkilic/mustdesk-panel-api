@@ -117,6 +117,10 @@ func (ct *Peer) List(c *gin.Context) {
 		if query.Alias != "" {
 			tx.Where("alias like ?", "%"+query.Alias+"%")
 		}
+		if query.Q != "" {
+			q := "%" + query.Q + "%"
+			tx.Where("id like ? or hostname like ? or username like ? or last_online_ip like ?", q, q, q, q)
+		}
 	})
 	response.Success(c, res)
 }
@@ -233,7 +237,7 @@ func (ct *Peer) SimpleData(c *gin.Context) {
 	}
 	res := service.AllService.PeerService.List(1, 99999, func(tx *gorm.DB) {
 		//可以公开的情报
-		tx.Select("id,version")
+		tx.Select("id,version,last_online_time")
 		tx.Where("id in (?)", f.Ids)
 	})
 	response.Success(c, res)

@@ -4,6 +4,14 @@ name: MustDesk panel (Windows)
 # so the server install script can download releases/latest/download/windows-amd64.zip.
 on:
   workflow_dispatch:
+    inputs:
+      web_ref:
+        description: Branch of mustdesk-panel-web to build
+        default: master
+      publish:
+        description: Publish as the latest release (off = only a downloadable test build)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -17,7 +25,7 @@ jobs:
         with:
           repository: mohkilic/mustdesk-panel-web
           path: rustdesk-api-web
-          ref: master
+          ref: ${{ inputs.web_ref }}
 
       - uses: actions/setup-go@v5
         with:
@@ -56,7 +64,16 @@ jobs:
             go build -ldflags "-s -w" -o ./release/apimain.exe ./cmd/apimain.go
           zip -qr windows-amd64.zip ./release
 
+      - name: Keep test build
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-amd64
+          path: windows-amd64.zip
+          retention-days: 7
+
       - name: Publish release
+        if: ${{ inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

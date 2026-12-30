@@ -50,8 +50,14 @@ func Init(g *gin.Engine) {
 
 	RustdeskCmdBind(adg)
 	DeviceGroupBind(adg)
+	MustDeskBind(adg)
 	//访问静态文件
 	//g.StaticFS("/upload", http.Dir(global.Config.Gin.ResourcesPath+"/upload"))
+}
+
+func MustDeskBind(rg *gin.RouterGroup) {
+	cont := &admin.MustDesk{}
+	rg.Group("/mustdesk").Use(middleware.AdminPrivilege()).GET("/summary", cont.Summary)
 }
 
 func RustdeskCmdBind(adg *gin.RouterGroup) {

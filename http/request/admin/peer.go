@@ -46,6 +46,7 @@ type PeerQuery struct {
 	Ip       string `json:"ip" form:"ip"`
 	Username string `json:"username" form:"username"`
 	Alias    string `json:"alias" form:"alias"`
+	Q        string `json:"q" form:"q"`
 }
 
 type SimpleDataQuery struct {

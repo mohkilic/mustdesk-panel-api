@@ -187,6 +187,10 @@ func (ct *AddressBook) List(c *gin.Context) {
 		if query.CollectionId != nil && *query.CollectionId >= 0 {
 			tx.Where("collection_id = ?", query.CollectionId)
 		}
+		if query.Q != "" {
+			q := "%" + query.Q + "%"
+			tx.Where("id like ? or alias like ? or hostname like ?", q, q, q)
+		}
 	})
 
 	abCIds := make([]uint, 0)
