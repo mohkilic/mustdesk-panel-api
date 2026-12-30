@@ -19,5 +19,7 @@ func WebInit(g *gin.Engine) {
 		g.StaticFS("/webclient", http.Dir(global.Config.Gin.ResourcesPath+"/web"))
 		g.StaticFS("/webclient2", http.Dir(global.Config.Gin.ResourcesPath+"/web2"))
 	}
-	g.StaticFS("/_admin", http.Dir(global.Config.Gin.ResourcesPath+"/admin"))
+	// A remembered index.html points at files the next version no longer has, which shows a blank page.
+	g.Group("/_admin", func(c *gin.Context) { c.Header("Cache-Control", "no-cache") }).
+		StaticFS("/", http.Dir(global.Config.Gin.ResourcesPath+"/admin"))
 }
