@@ -35,13 +35,17 @@ func (a *Audit) ConnList(c *gin.Context) {
 	}
 	res := service.AllService.AuditService.AuditConnList(query.Page, query.PageSize, func(tx *gorm.DB) {
 		if query.PeerId != "" {
-			tx.Where("peer_id like ?", "%"+query.PeerId+"%")
+			tx.Where("peer_id like ? or peer_id in (?)", "%"+query.PeerId+"%", service.AllService.AddressBookService.CustomerIds(query.PeerId))
 		}
 		if query.FromPeer != "" {
 			tx.Where("from_peer like ?", "%"+query.FromPeer+"%")
 		}
 		tx.Order("id desc")
 	})
+	if err := service.AllService.AddressBookService.NameConns(res.AuditConns); err != nil {
+		response.Fail(c, 101, response.TranslateMsg(c, "OperationFailed")+err.Error())
+		return
+	}
 	response.Success(c, res)
 }
 
@@ -134,13 +138,17 @@ func (a *Audit) FileList(c *gin.Context) {
 	}
 	res := service.AllService.AuditService.AuditFileList(query.Page, query.PageSize, func(tx *gorm.DB) {
 		if query.PeerId != "" {
-			tx.Where("peer_id like ?", "%"+query.PeerId+"%")
+			tx.Where("peer_id like ? or peer_id in (?)", "%"+query.PeerId+"%", service.AllService.AddressBookService.CustomerIds(query.PeerId))
 		}
 		if query.FromPeer != "" {
 			tx.Where("from_peer like ?", "%"+query.FromPeer+"%")
 		}
 		tx.Order("id desc")
 	})
+	if err := service.AllService.AddressBookService.NameFiles(res.AuditFiles); err != nil {
+		response.Fail(c, 101, response.TranslateMsg(c, "OperationFailed")+err.Error())
+		return
+	}
 	response.Success(c, res)
 }
 

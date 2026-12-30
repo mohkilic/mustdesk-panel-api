@@ -125,13 +125,13 @@ other = "Eski şifre hatalı."
 
 [DefaultGroup]
 description = "Default Group"
-one = "Varsayılan Grup"
-other = "Varsayılan Grup"
+one = "Varsayılan Ekip"
+other = "Varsayılan Ekip"
 
 [ShareGroup]
 description = "Share Group"
-one = "Paylaşım Grubu"
-other = "Paylaşım Grubu"
+one = "Paylaşım Ekibi"
+other = "Paylaşım Ekibi"
 
 [RegisterClosed]
 description = "Register closed."

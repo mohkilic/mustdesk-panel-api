@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/lejianwen/rustdesk-api/v2/model"
+	"gorm.io/gorm"
 )
 
 const (
@@ -26,11 +27,6 @@ type MustDeskCustomer struct {
 	LastOnlineTime int64  `json:"last_online_time"`
 }
 
-type MustDeskSession struct {
-	*model.AuditConn
-	Alias string `json:"alias"`
-}
-
 // MustDeskSummary is what the panel's home page shows.
 type MustDeskSummary struct {
 	Customers       int64               `json:"customers"`
@@ -41,7 +37,7 @@ type MustDeskSummary struct {
 	Days            []*MustDeskDay      `json:"days"`
 	NewCustomers    []*MustDeskCustomer `json:"new_customers"`
 	Lost            []*MustDeskCustomer `json:"lost"`
-	Sessions        []*MustDeskSession  `json:"sessions"`
+	Sessions        []*model.AuditConn  `json:"sessions"`
 	ListId          uint                `json:"list_id"`
 	ListUserId      uint                `json:"list_user_id"`
 	// WithoutList names the technicians who do not see the customer list in their program.
@@ -52,7 +48,7 @@ func (s *AddressBookService) MustDeskSummary(now time.Time) (*MustDeskSummary, e
 	res := &MustDeskSummary{
 		NewCustomers: []*MustDeskCustomer{},
 		Lost:         []*MustDeskCustomer{},
-		Sessions:     []*MustDeskSession{},
+		Sessions:     []*model.AuditConn{},
 		WithoutList:  []string{},
 	}
 	list, err := s.presetBook(DefaultPresetBook)
@@ -76,7 +72,7 @@ func (s *AddressBookService) MustDeskSummary(now time.Time) (*MustDeskSummary, e
 	if err := s.summaryCustomers(res, list.Id, now); err != nil {
 		return nil, err
 	}
-	return res, s.summarySessions(res, list.Id, now)
+	return res, s.summarySessions(res, now)
 }
 
 func (s *AddressBookService) summaryCustomers(res *MustDeskSummary, listId uint, now time.Time) error {
@@ -129,7 +125,7 @@ func (s *AddressBookService) summaryCustomers(res *MustDeskSummary, listId uint,
 	return nil
 }
 
-func (s *AddressBookService) summarySessions(res *MustDeskSummary, listId uint, now time.Time) error {
+func (s *AddressBookService) summarySessions(res *MustDeskSummary, now time.Time) error {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	first := today.AddDate(0, 0, 1-summaryDays)
 	byDate := make(map[string]*MustDeskDay, summaryDays)
@@ -149,22 +145,50 @@ func (s *AddressBookService) summarySessions(res *MustDeskSummary, listId uint, 
 	}
 	res.SessionsToday = res.Days[summaryDays-1].Count
 
-	var last []*model.AuditConn
-	if err := DB.Order("id desc").Limit(summaryRows).Find(&last).Error; err != nil {
+	if err := DB.Order("id desc").Limit(summaryRows).Find(&res.Sessions).Error; err != nil {
 		return err
 	}
-	ids := make([]string, 0, len(last))
-	for _, conn := range last {
-		ids = append(ids, conn.PeerId)
+	return s.NameConns(res.Sessions)
+}
+
+// NameConns fills in the customer names of logged connections.
+func (s *AddressBookService) NameConns(conns []*model.AuditConn) error {
+	ids := make([]string, 0, len(conns))
+	for _, c := range conns {
+		ids = append(ids, c.PeerId)
 	}
-	aliases, err := s.aliasesInList(listId, ids)
+	aliases, err := s.customerNames(ids)
+	for _, c := range conns {
+		c.Alias = aliases[c.PeerId]
+	}
+	return err
+}
+
+// NameFiles fills in the customer names of logged file transfers.
+func (s *AddressBookService) NameFiles(files []*model.AuditFile) error {
+	ids := make([]string, 0, len(files))
+	for _, f := range files {
+		ids = append(ids, f.PeerId)
+	}
+	aliases, err := s.customerNames(ids)
+	for _, f := range files {
+		f.Alias = aliases[f.PeerId]
+	}
+	return err
+}
+
+// CustomerIds selects the IDs in the shared list whose name contains q.
+func (s *AddressBookService) CustomerIds(q string) *gorm.DB {
+	list := DB.Model(&model.AddressBookCollection{}).Select("id").Where("name = ?", DefaultPresetBook)
+	return DB.Model(&model.AddressBook{}).Select("id").Where("collection_id in (?) and alias like ?", list, "%"+q+"%")
+}
+
+func (s *AddressBookService) customerNames(ids []string) (map[string]string, error) {
+	list, err := s.presetBook(DefaultPresetBook)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for _, conn := range last {
-		res.Sessions = append(res.Sessions, &MustDeskSession{AuditConn: conn, Alias: aliases[conn.PeerId]})
-	}
-	return nil
+	return s.aliasesInList(list.Id, ids)
 }
 
 func (s *AddressBookService) aliasesInList(listId uint, ids []string) (map[string]string, error) {
